@@ -1,0 +1,204 @@
+## Development Fund Proposal
+
+**Author:** <!-- Your name / org -->
+**Status:** Draft
+**Created:** 2026-03-31
+
+---
+
+## Abstract
+
+cantonctl is a unified CLI toolchain that gives developers a Hardhat/Foundry-like experience for building on Canton. It eliminates the #1 pain point identified in the Q1 2026 Developer Experience Survey — environment setup and node operations — by providing a single command-line tool that scaffolds, builds, tests, and deploys Daml applications without requiring developers to become infrastructure engineers first.
+
+Today, getting a Canton dev environment running means orchestrating Docker Compose files, multi-node topologies, Keycloak auth, and observability stacks (cn-quickstart). cantonctl replaces this with `cantonctl init`, `cantonctl dev`, and `cantonctl deploy` — commands that feel familiar to the 71% of Canton developers coming from EVM ecosystems.
+
+---
+
+## Specification
+
+### 1. Objective
+
+**Problem:** 41% of surveyed Canton developers said environment setup took the longest to "get right." The current path from zero to a running Daml app requires:
+- Cloning cn-quickstart and understanding its Docker Compose orchestration
+- Configuring multi-node topologies manually
+- Setting up authentication (Keycloak / shared-secret)
+- Managing .dar builds, package IDs, and deployment artifacts by hand
+- Debugging blind deployments with no resource/cost profiling
+
+**Intended Outcome:** A single CLI tool (`cantonctl`) that reduces time-to-first-transaction from hours to minutes, with:
+- Zero-config project scaffolding with templates for common DeFi patterns
+- A lightweight local dev environment (single Canton node, hot-reload)
+- Integrated build, test, and deploy pipeline
+- EVM-familiar ergonomics and terminology mapping
+
+### 2. Implementation Mechanics
+
+**Technology Stack:**
+- TypeScript/Node.js CLI (broad ecosystem compatibility, familiar to web3 devs)
+- Leverages `dpm` under the hood for Daml package management
+- Wraps Canton participant node for local dev (Docker or native binary)
+- Templates stored as git-pullable scaffolds (extensible by community)
+
+**Core Commands:**
+
+| Command | Description |
+|---------|-------------|
+| `cantonctl init [template]` | Scaffold a new project from a template (token, defi-amm, basic, custom) |
+| `cantonctl dev` | Start a lightweight local Canton node with hot-reload on Daml changes |
+| `cantonctl build` | Compile Daml to .dar, extract package IDs, generate TypeScript bindings |
+| `cantonctl test` | Run Daml Script tests with structured output and coverage reporting |
+| `cantonctl deploy [network]` | Deploy .dar to devnet/testnet/mainnet with guided auth flow |
+| `cantonctl console` | Interactive REPL connected to local or remote Canton node |
+| `cantonctl status` | Show node health, deployed packages, active parties, and ledger state |
+
+**Project Templates:**
+
+Each template provides a complete, runnable starting point:
+
+- **basic** — Minimal Daml contract + TypeScript frontend integration
+- **token** — Canton Coin token workflow with transfer, mint, and burn
+- **defi-amm** — Automated market maker with liquidity pool contracts
+- **api-service** — Backend service consuming the Ledger API (Spring Boot or Express)
+
+**Generated Project Structure:**
+```
+my-canton-app/
+├── cantonctl.yaml          # Project config (network, parties, auth)
+├── daml/
+│   ├── daml.yaml               # Daml project config
+│   └── Main.daml               # Entry contract
+├── test/
+│   └── Main.test.daml          # Daml Script tests
+├── frontend/                   # (optional) React + TypeScript scaffold
+│   ├── src/
+│   │   ├── hooks/
+│   │   │   └── useCanton.ts    # Pre-wired Canton connection hook
+│   │   └── App.tsx
+│   └── package.json
+└── scripts/
+    └── deploy.ts               # Deployment script (customizable)
+```
+
+**Local Dev Environment (`cantonctl dev`):**
+
+Instead of the full cn-quickstart Docker stack, cantonctl runs a minimal setup:
+- Single Canton participant node (in-memory or Postgres-backed)
+- Auto-provisioned parties from `cantonctl.yaml`
+- File watcher that recompiles Daml and hot-uploads .dar on save
+- Local JSON API endpoint for frontend development
+- Structured log output with party-scoped filtering
+
+### 3. Architectural Alignment
+
+- **Builds on existing tools:** Uses `dpm` for package management, wraps the Canton participant binary, and generates code compatible with the Splice Wallet Kernel SDK
+- **Aligns with CIP-0082/CIP-0100:** Directly serves the Development Fund's mission to strengthen developer tooling and ecosystem growth
+- **Supports the DeFi pivot:** Templates and ergonomics specifically target DeFi builders transitioning from EVM ecosystems
+- **Open-source, community-extensible:** Template system allows community-contributed scaffolds; CLI is MIT-licensed
+
+### 4. Backward Compatibility
+
+*No backward compatibility impact.* cantonctl is a new tool. Projects generated by cantonctl produce standard .dar artifacts and use standard Ledger API / JSON API interfaces. Developers can eject from cantonctl at any time and use raw `dpm` / Canton tools directly.
+
+---
+
+## Milestones and Deliverables
+
+### Milestone 1: Core CLI + Local Dev Environment
+- **Estimated Delivery:** T+6 weeks
+- **Focus:** Ship `init`, `dev`, `build`, and `test` commands with the `basic` template
+- **Deliverables / Value Metrics:**
+  - Published npm package (`cantonctl`)
+  - `cantonctl init basic` scaffolds a working project
+  - `cantonctl dev` starts a local node with hot-reload
+  - `cantonctl build` compiles Daml and generates TypeScript bindings
+  - `cantonctl test` runs Daml Script tests with pass/fail output
+  - Time-to-first-transaction metric: under 5 minutes from install to executing a transaction on local node
+  - Documentation: quickstart guide and command reference
+
+### Milestone 2: Templates + Deploy Pipeline
+- **Estimated Delivery:** T+12 weeks
+- **Focus:** Ship `token`, `defi-amm`, and `api-service` templates; add `deploy` and `console` commands
+- **Deliverables / Value Metrics:**
+  - 3 additional project templates with full documentation
+  - `cantonctl deploy` supports devnet and testnet with guided auth
+  - `cantonctl console` provides interactive REPL
+  - `cantonctl status` shows deployment and node state
+  - Integration test suite covering all commands
+  - Video walkthrough demonstrating full DeFi dApp development cycle
+
+### Milestone 3: Polish, Community, and Ecosystem Integration
+- **Estimated Delivery:** T+16 weeks
+- **Focus:** Developer feedback incorporation, community template system, CI/CD integration examples
+- **Deliverables / Value Metrics:**
+  - Community template registry (`cantonctl init --from <github-url>`)
+  - GitHub Actions / CI recipe for Canton projects
+  - Plugin system for extending CLI with custom commands
+  - Integration with Build-on-Canton MCP for AI-assisted development
+  - 3+ community-contributed templates or plugins
+  - Developer satisfaction survey targeting cantonctl users (target: >70% would recommend)
+
+---
+
+## Acceptance Criteria
+
+The Tech & Ops Committee will evaluate completion based on:
+
+- Deliverables completed as specified for each milestone
+- Demonstrated functionality or operational readiness
+- Documentation and knowledge transfer provided
+- Alignment with stated value metrics
+- **Time-to-first-transaction benchmark:** A developer with no prior Canton experience can go from `npm install -g cantonctl` to executing a transaction on a local node in under 5 minutes
+- **Template quality:** Each template compiles, tests pass, and frontend (where applicable) renders without errors
+- **Ecosystem compatibility:** Generated projects work with current Canton devnet/testnet infrastructure
+
+---
+
+## Funding
+
+**Total Funding Request:** <!-- XX CC -->
+
+### Payment Breakdown by Milestone
+- Milestone 1 (Core CLI + Local Dev): XX CC upon committee acceptance
+- Milestone 2 (Templates + Deploy): XX CC upon committee acceptance
+- Milestone 3 (Polish + Community): XX CC upon final release and acceptance
+
+### Volatility Stipulation
+Project duration is estimated at 16 weeks (under 6 months). Should the project timeline extend beyond 6 months due to Committee-requested scope changes, any remaining milestones must be renegotiated to account for significant USD/CC price volatility.
+
+---
+
+## Co-Marketing
+
+Upon release, the implementing entity will collaborate with the Foundation on:
+
+- Launch announcement across Canton social channels
+- "Getting Started with cantonctl" technical blog post
+- Video tutorial series (3 videos: quickstart, DeFi template, deployment)
+- Presentation at next Canton community call
+- Integration into official Canton documentation as recommended dev path
+
+---
+
+## Motivation
+
+The Q1 2026 Developer Experience Survey made it clear: **environment setup is the biggest barrier to Canton adoption.** 41% of developers cited it as the task that took longest to get right, and "Local Development Frameworks" was rated as the single most critical tooling gap.
+
+Canton is competing for mindshare with ecosystems that offer `npx create-eth-app`, `forge init`, and `anchor init`. The 71% of Canton developers coming from EVM backgrounds expect this level of tooling. Without it, Canton risks losing builders at the first hurdle — before they ever write a line of Daml.
+
+cantonctl directly converts the survey's top pain point into a solved problem, reducing time-to-productivity from days to minutes and making Canton the easiest institutional DeFi chain to build on.
+
+---
+
+## Rationale
+
+**Why a CLI (not a browser IDE, not extending cn-quickstart)?**
+
+- **CLI-first matches the DeFi dev workflow.** Hardhat, Foundry, and Anchor all prove that professional DeFi developers prefer local CLI tooling over browser IDEs. A Remix-style tool serves tutorials; a CLI serves production builders.
+- **cn-quickstart is infrastructure, not DX.** It solves "how do I run Canton nodes" with Docker Compose orchestration. cantonctl solves "how do I build a Daml app" with developer-friendly abstractions. They're complementary: cantonctl can optionally delegate to cn-quickstart for complex multi-node setups while providing a simpler default path.
+- **TypeScript maximizes reach.** 71% of Canton devs come from EVM where TypeScript tooling dominates. A Go or Scala CLI would be technically sound but would miss the community where Canton needs to grow.
+- **Templates accelerate the DeFi pivot.** Canton's move into DeFi means builders need opinionated starting points for AMMs, tokens, and lending protocols — not blank canvases.
+
+**Alternatives considered:**
+- *Extending DPM* — DPM is a package manager, not a dev framework. Bolting scaffolding and dev servers onto it would violate its single responsibility.
+- *VS Code Extension* — Editor-specific; excludes vim, JetBrains, and terminal-native devs. Better as a future complement to cantonctl, not a replacement.
+- *Browser-based IDE* — Lower priority per survey; serves onboarding but not day-to-day development. Could be built on top of cantonctl later.
